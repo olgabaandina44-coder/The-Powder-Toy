@@ -63,7 +63,7 @@ static int update(UPDATE_FUNC_ARGS)
 				sim->part_change_type(i, x, y, PT_ACID);
 				return 1;
 			}
-			if ((rt == PT_STKM || rt == PT_STK2 || rt == PT_FIGH) && sim->rng.chance(1, 10))
+			if ((rt == PT_STKM || rt == PT_STKM2 || rt == PT_FIGH) && sim->rng.chance(1, 10))
 			{
 				parts[ID(r)].life = std::max(0, parts[ID(r)].life - 4);
 			}
