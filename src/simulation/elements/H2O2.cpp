@@ -63,7 +63,7 @@ static int update(UPDATE_FUNC_ARGS)
 			if (!r)
 				continue;
 			int rt = TYP(r);
-			if ((rt == PT_IRON || rt == PT_METL || rt == PT_COPP || rt == PT_BMTL) && sim->rng.chance(1, 18))
+			if ((rt == PT_IRON || rt == PT_METL || rt == PT_COPR || rt == PT_BMTL) && sim->rng.chance(1, 18))
 			{
 				parts[i].temp += 65.0f;
 				sim->part_change_type(i, x, y, sim->rng.chance(1, 2) ? PT_O2 : PT_WATR);
