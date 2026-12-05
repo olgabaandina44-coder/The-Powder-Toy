@@ -57,7 +57,7 @@ static int update(UPDATE_FUNC_ARGS)
 			if (!r)
 				continue;
 			int rt = TYP(r);
-			if ((rt == PT_STKM || rt == PT_STK2 || rt == PT_FIGH) && sim->rng.chance(1, 12))
+			if ((rt == PT_STKM || rt == PT_STKM2 || rt == PT_FIGH) && sim->rng.chance(1, 12))
 			{
 				parts[ID(r)].life = std::max(0, parts[ID(r)].life - 3);
 			}
