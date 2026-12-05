@@ -27,14 +27,14 @@ void Element::Element_SLCD()
 	Weight = 2;
 
 	HeatConduct = 0;
-	Description = "Silica Aerogel Dust. Ultra-lightweight nanoporous powder formed when ARGL crushes; sinters back into ARGL at 1100C or high pressure.";
+	Description = "Silica Aerogel Dust. Nanoporous SiO2 powder; sinters back into ARGL at 1100C, or collapses into dense glass (GLAS) under extreme pressure.";
 
 	Properties = TYPE_PART | PROP_NEUTPASS;
 
 	LowPressure = IPL;
 	LowPressureTransition = NT;
-	HighPressure = 25.0f;
-	HighPressureTransition = PT_ARGL;
+	HighPressure = 30.0f;
+	HighPressureTransition = PT_GLAS;
 	LowTemperature = ITL;
 	LowTemperatureTransition = NT;
 	HighTemperature = 1373.15f;
