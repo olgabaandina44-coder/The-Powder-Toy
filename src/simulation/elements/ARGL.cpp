@@ -34,8 +34,8 @@ void Element::Element_ARGL()
 
 	LowPressure = IPL;
 	LowPressureTransition = NT;
-	HighPressure = 18.0f;
-	HighPressureTransition = PT_DUST;
+	HighPressure = 45.0f;
+	HighPressureTransition = PT_SLCD;
 	LowTemperature = ITL;
 	LowTemperatureTransition = NT;
 	HighTemperature = 1473.15f;
