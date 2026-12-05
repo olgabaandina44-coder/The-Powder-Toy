@@ -57,7 +57,7 @@ static int update(UPDATE_FUNC_ARGS)
 			if (!r)
 				continue;
 			int rt = TYP(r);
-			if ((rt == PT_WAX || rt == PT_MWAX || rt == PT_PLST || rt == PT_SPNG) && sim->rng.chance(1, 25))
+			if ((rt == PT_WAX || rt == PT_MWAX || rt == PT_PLEX || rt == PT_SPNG) && sim->rng.chance(1, 25))
 			{
 				sim->kill_part(ID(r));
 				if (sim->rng.chance(1, 3))
