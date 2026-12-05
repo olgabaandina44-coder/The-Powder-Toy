@@ -303,6 +303,15 @@
     'MHYD',
     'NTRM',
     'QGP',
+	'SLCD',
+	'ETHL',
+	'ACET',
+	'H2O2',
+	'AMMO',
+	'GLYC',
+	'BENZ',
+	'FORM',
+	'CHLF',
 
 ]
 
