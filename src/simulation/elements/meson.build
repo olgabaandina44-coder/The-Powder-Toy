@@ -312,6 +312,10 @@
 	'BENZ',
 	'FORM',
 	'CHLF',
+	'GGOR',
+	'GXOR',
+    'GNOT',
+	'GNAN',
 
 ]
 
