@@ -2299,17 +2299,29 @@ void GameView::OnDraw()
 				g->XorDottedRect(RectBetween(Vec2{ x1, y1 }, Vec2{ x2, y2 }));
 			}
 		}
-	}
-	// Engineering coordinate grid (100x100 px, #454545)
+	}	
+	// Dual engineering coordinate grid (#454545, 0.5px subpixel alpha)
+	// Grid 1: 100x100 cells (1/3 opacity -> alpha 85)
 	for (int gx = 100; gx < XRES; gx += 100)
 	{
-		g->BlendLine({ gx, 0 }, { gx, YRES - 1 }, 0x454545_rgb .WithAlpha(160));
+		g->BlendLine({ gx, 0 }, { gx, YRES - 1 }, 0x454545_rgb .WithAlpha(85));
 	}
 	for (int gy = 100; gy < YRES; gy += 100)
 	{
-		g->BlendLine({ 0, gy }, { XRES - 1, gy }, 0x454545_rgb .WithAlpha(160));
+		g->BlendLine({ 0, gy }, { XRES - 1, gy }, 0x454545_rgb .WithAlpha(85));
 	}
-
+	// Grid 2: 50x50 cells (half opacity of Grid 1 -> alpha 45, skipping 100-multiples)
+	for (int gx = 50; gx < XRES; gx += 100)
+	{
+		g->BlendLine({ gx, 0 }, { gx, YRES - 1 }, 0x454545_rgb .WithAlpha(45));
+	}
+	for (int gy = 50; gy < YRES; gy += 100)
+	{
+		g->BlendLine({ 0, gy }, { XRES - 1, gy }, 0x454545_rgb .WithAlpha(45));
+	}
+	// Grid legend in bottom-left corner
+	g->BlendText({ 6, YRES - 22 }, "Grid 1 - 100 cells", 0x707070_rgb .WithAlpha(160));
+	g->BlendText({ 6, YRES - 12 }, "Grid 2 - 50 cells", 0x555555_rgb .WithAlpha(130));
 	g->RenderZoom();
 
 	if (doScreenshot)
