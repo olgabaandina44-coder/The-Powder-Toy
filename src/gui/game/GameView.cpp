@@ -2300,6 +2300,15 @@ void GameView::OnDraw()
 			}
 		}
 	}
+	// Engineering coordinate grid (100x100 px, #454545)
+	for (int gx = 100; gx < XRES; gx += 100)
+	{
+		g->BlendLine({ gx, 0 }, { gx, YRES - 1 }, 0x454545_rgb .WithAlpha(160));
+	}
+	for (int gy = 100; gy < YRES; gy += 100)
+	{
+		g->BlendLine({ 0, gy }, { XRES - 1, gy }, 0x454545_rgb .WithAlpha(160));
+	}
 
 	g->RenderZoom();
 
