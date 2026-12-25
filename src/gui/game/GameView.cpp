@@ -14,6 +14,7 @@
 #include "Notification.h"
 #include "ToolButton.h"
 #include "QuickOptions.h"
+#include "gui/options/LabSettings.h"
 #include "PowderToySDL.h"
 
 #include "client/SaveInfo.h"
@@ -2300,28 +2301,42 @@ void GameView::OnDraw()
 			}
 		}
 	}	
-	// Dual engineering coordinate grid (#454545, 0.5px subpixel alpha)
-	// Grid 1: 100x100 cells (1/3 opacity -> alpha 85)
-	for (int gx = 100; gx < XRES; gx += 100)
+		// Dual engineering coordinate grid & custom room boundary
 	{
-		g->BlendLine({ gx, 0 }, { gx, YRES - 1 }, 0x454545_rgb .WithAlpha(85));
+		auto &ls = GetLabSettings();
+		int rw = std::clamp(ls.roomWidth, 64, XRES);
+		int rh = std::clamp(ls.roomHeight, 64, YRES);
+
+		if (ls.showGrid1)
+		{
+			for (int gx = 100; gx < rw; gx += 100)
+				g->BlendLine({ gx, 0 }, { gx, rh - 1 }, 0x454545_rgb .WithAlpha(85));
+			for (int gy = 100; gy < rh; gy += 100)
+				g->BlendLine({ 0, gy }, { rw - 1, gy }, 0x454545_rgb .WithAlpha(85));
+		}
+		if (ls.showGrid2)
+		{
+			for (int gx = 50; gx < rw; gx += 100)
+				g->BlendLine({ gx, 0 }, { gx, rh - 1 }, 0x454545_rgb .WithAlpha(45));
+			for (int gy = 50; gy < rh; gy += 100)
+				g->BlendLine({ 0, gy }, { rw - 1, gy }, 0x454545_rgb .WithAlpha(45));
+		}
+		if (rw < XRES || rh < YRES)
+		{
+			g->BlendRect(RectSized(Vec2{ 0, 0 }, Vec2{ rw, rh }), 0x60A0FF_rgb .WithAlpha(180));
+		}
+		int legY = YRES - 36;
+		if (ls.showGrid1)
+		{
+			g->BlendText({ 6, legY }, "Grid 1 - 100 cells", 0x707070_rgb .WithAlpha(160));
+			legY += 10;
+		}
+		if (ls.showGrid2)
+		{
+			g->BlendText({ 6, legY }, "Grid 2 - 50 cells", 0x555555_rgb .WithAlpha(130));
+		}
 	}
-	for (int gy = 100; gy < YRES; gy += 100)
-	{
-		g->BlendLine({ 0, gy }, { XRES - 1, gy }, 0x454545_rgb .WithAlpha(85));
-	}
-	// Grid 2: 50x50 cells (half opacity of Grid 1 -> alpha 45, skipping 100-multiples)
-	for (int gx = 50; gx < XRES; gx += 100)
-	{
-		g->BlendLine({ gx, 0 }, { gx, YRES - 1 }, 0x454545_rgb .WithAlpha(45));
-	}
-	for (int gy = 50; gy < YRES; gy += 100)
-	{
-		g->BlendLine({ 0, gy }, { XRES - 1, gy }, 0x454545_rgb .WithAlpha(45));
-	}
-	// Grid legend in bottom-left corner
-	g->BlendText({ 6, YRES - 22 }, "Grid 1 - 100 cells", 0x707070_rgb .WithAlpha(160));
-	g->BlendText({ 6, YRES - 12 }, "Grid 2 - 50 cells", 0x555555_rgb .WithAlpha(130));
+
 	g->RenderZoom();
 
 	if (doScreenshot)
@@ -2634,8 +2649,30 @@ float voltageVolts = 0.0f;
 					else if (ctype)
 						sampleInfo << " (" << ctype << ")";
 				}
-				sampleInfo << ", Temp: ";
-				format::RenderTemperature(sampleInfo, sample.particle.temp, c->GetTemperatureScale());
+	sampleInfo << ", Temp: ";
+				{
+					auto &ls = GetLabSettings();
+					TempScale sc = c->GetTemperatureScale();
+					float tKelvin = sample.particle.temp;
+					const char *dirPrefix = ls.tempMode.c_str();
+					if (sc == TEMPSCALE_CELSIUS)
+					{
+						char tBuf[40];
+						std::snprintf(tBuf, sizeof(tBuf), "%s%+.2f C", dirPrefix, tKelvin - 273.15f);
+						sampleInfo << tBuf;
+					}
+					else if (sc == TEMPSCALE_FAHRENHEIT)
+					{
+						char tBuf[40];
+						std::snprintf(tBuf, sizeof(tBuf), "%s%+.2f F", dirPrefix, (tKelvin - 273.15f) * 1.8f + 32.0f);
+						sampleInfo << tBuf;
+					}
+					else
+					{
+						sampleInfo << dirPrefix;
+						format::RenderTemperature(sampleInfo, tKelvin, sc);
+					}
+				}
 				sampleInfo << ", Life: " << sample.particle.life;
 				if (sample.particle.type != PT_RFRG && sample.particle.type != PT_RFGL && sample.particle.type != PT_LIFE)
 				{
@@ -2665,7 +2702,29 @@ float voltageVolts = 0.0f;
 {
 				sampleInfo << c->BasicParticleInfo(sample.particle);
 				sampleInfo << ", Temp: ";
-				format::RenderTemperature(sampleInfo, sample.particle.temp, c->GetTemperatureScale());
+				{
+					auto &ls = GetLabSettings();
+					TempScale sc = c->GetTemperatureScale();
+					float tKelvin = sample.particle.temp;
+					const char *dirPrefix = ls.tempMode.c_str();
+					if (sc == TEMPSCALE_CELSIUS)
+					{
+						char tBuf[40];
+						std::snprintf(tBuf, sizeof(tBuf), "%s%+.2f C", dirPrefix, tKelvin - 273.15f);
+						sampleInfo << tBuf;
+					}
+					else if (sc == TEMPSCALE_FAHRENHEIT)
+					{
+						char tBuf[40];
+						std::snprintf(tBuf, sizeof(tBuf), "%s%+.2f F", dirPrefix, (tKelvin - 273.15f) * 1.8f + 32.0f);
+						sampleInfo << tBuf;
+					}
+					else
+					{
+						sampleInfo << dirPrefix;
+						format::RenderTemperature(sampleInfo, tKelvin, sc);
+					}
+				}
 				sampleInfo << ", Pressure: " << sample.AirPressure;
 			}
 		}
@@ -2682,11 +2741,42 @@ float voltageVolts = 0.0f;
 		{
 			sampleInfo << "Empty";
 		}
+		
 		if (sample.isMouseInSim)
 		{
-			sampleInfo << ", Rad: " << radDoseRate << " mSv/h, O2: " << o2Percent << "%";
-						sampleInfo << ", P: " << pressureBar << " bar, Hum: " << humidityPercent << "%, UV: " << uvIndex << ", Light: " << lightLumens << " lm";
+			auto &ls = GetLabSettings();
+			static float pRad=0, pO2=0, pPres=1.013f, pHum=0, pUv=0, pLgt=0;
+			static bool hRad=false, hO2=false, hPres=false, hHum=false, hUv=false, hLgt=false;
 
+			float dRad = ApplySensorDynamicRule(radDoseRate, pRad, hRad, ls.radMode);
+			float dO2  = ApplySensorDynamicRule(o2Percent, pO2, hO2, ls.o2Mode);
+			float dPrs = ApplySensorDynamicRule(pressureBar, pPres, hPres, ls.pressureMode);
+			float dHum = ApplySensorDynamicRule(humidityPercent, pHum, hHum, ls.humMode);
+			float dUv  = ApplySensorDynamicRule(uvIndex, pUv, hUv, ls.uvMode);
+			float dLgt = ApplySensorDynamicRule(lightLumens, pLgt, hLgt, ls.lightMode);
+
+			float radVal = dRad; const char *radStr = " mSv/h";
+			if (ls.radUnit == 1) { radVal = dRad * 0.1f; radStr = " R/h"; }
+			else if (ls.radUnit == 2) { radVal = dRad * 120.0f; radStr = " CPM"; }
+
+			float o2Val = dO2; const char *o2Str = "%";
+			if (ls.o2Unit == 1) { o2Val = dO2 * 7.6f; o2Str = " mmHg"; }
+
+			float pVal = dPrs; const char *pStr = " bar";
+			if (ls.pressureUnit == 1) { pVal = dPrs * 750.062f; pStr = " mmHg"; }
+			else if (ls.pressureUnit == 2) { pVal = dPrs * 100.0f; pStr = " kPa"; }
+
+			float humVal = dHum; const char *humStr = "%";
+			if (ls.humUnit == 1) { humVal = dHum * 0.23f; humStr = " g/m3"; }
+
+			float uvVal = dUv; const char *uvStr = "";
+			if (ls.uvUnit == 1) { uvVal = dUv * 2.5f; uvStr = " mW/cm2"; }
+
+			float lgtVal = dLgt; const char *lgtStr = " lm";
+			if (ls.lightUnit == 1) { lgtVal = dLgt * 10.76f; lgtStr = " lx"; }
+
+			sampleInfo << ", Rad: " << radVal << radStr << ", O2: " << o2Val << o2Str;
+			sampleInfo << ", P: " << pVal << pStr << ", Hum: " << humVal << humStr << ", UV: " << uvVal << uvStr << ", Light: " << lgtVal << lgtStr;
 		}
 
 String hudLine1 = sampleInfo.Build();
@@ -2727,10 +2817,23 @@ String hudLine1 = sampleInfo.Build();
 			hudY += 15;
 		}
 
-		if (sample.isMouseInSim)
+			if (sample.isMouseInSim)
 		{
+			auto &ls = GetLabSettings();
+			static float pVolt=0, pMag=0;
+			static bool hVolt=false, hMag=false;
+			float dVolt = ApplySensorDynamicRule(voltageVolts, pVolt, hVolt, ls.voltMode);
+			float dMag  = ApplySensorDynamicRule(magneticFieldMt, pMag, hMag, ls.magMode);
+
+			float vVal = dVolt; const char *vStr = " V";
+			if (ls.voltUnit == 1) { vVal = dVolt * 1000.0f; vStr = " mV"; }
+
+			float bVal = dMag; const char *bStr = " mT";
+			if (ls.magUnit == 1) { bVal = dMag * 10.0f; bStr = " Gs"; }
+
 			StringBuilder emInfo;
-			emInfo << Format::Precision(2) << "V: " << voltageVolts << " V, B: " << magneticFieldMt << " mT";
+			emInfo << Format::Precision(2) << "V: " << vVal << vStr << ", B: " << bVal << bStr;
+
 			int emWidth = Graphics::TextSize(emInfo.Build()).X - 1;
 			g->BlendFilledRect(RectSized(Vec2{ XRES-20-emWidth, hudY }, Vec2{ emWidth+8, 15 }), 0x000000_rgb .WithAlpha(int(alpha*0.5f)));
 			g->BlendText({ XRES-16-emWidth, hudY + 4 }, emInfo.Build(), 0xFFFFFF_rgb .WithAlpha(int(alpha*0.75f)));
