@@ -1,4 +1,5 @@
 #include "Simulation.h"
+#include "gui/options/LabSettings.h"
 #include "Air.h"
 #include "ElementClasses.h"
 #include "TransitionConstants.h"
@@ -3766,6 +3767,7 @@ void Simulation::UpdateGravityMask()
 void Simulation::BeforeSim(bool willUpdate)
 {
 	if (willUpdate)
+	
 	{
 		{
 			FrameTime::Span span(frameTime, "Air::update_air");
@@ -3952,11 +3954,70 @@ void Simulation::BeforeSim(bool willUpdate)
 
 void Simulation::AfterSim()
 {
+	auto &ls = GetLabSettings();
+	static float lastCellPv[YCELLS][XCELLS]{};
+	static float lastCellHv[YCELLS][XCELLS]{};
+	static bool hasLastCellAir = false;
+	for (int cy = 0; cy < YCELLS; cy++)
+	{
+		for (int cx = 0; cx < XCELLS; cx++)
+		{
+			if (ls.fullRoomVacuum)
+			{
+				pv[cy][cx] = MIN_PRESSURE;
+			}
+			else if (hasLastCellAir)
+			{
+				if (ls.pressureMode == "+" && pv[cy][cx] < lastCellPv[cy][cx]) pv[cy][cx] = lastCellPv[cy][cx];
+				else if (ls.pressureMode == "-" && pv[cy][cx] > lastCellPv[cy][cx]) pv[cy][cx] = lastCellPv[cy][cx];
+				else if (ls.pressureMode == "0") pv[cy][cx] = lastCellPv[cy][cx];
+			}
+			if (hasLastCellAir)
+			{
+				if (ls.tempMode == "+" && hv[cy][cx] < lastCellHv[cy][cx]) hv[cy][cx] = lastCellHv[cy][cx];
+				else if (ls.tempMode == "-" && hv[cy][cx] > lastCellHv[cy][cx]) hv[cy][cx] = lastCellHv[cy][cx];
+				else if (ls.tempMode == "0") hv[cy][cx] = lastCellHv[cy][cx];
+			}
+			lastCellPv[cy][cx] = pv[cy][cx];
+			lastCellHv[cy][cx] = hv[cy][cx];
+		}
+	}
+	hasLastCellAir = true;
+
+	static float lastPartTemp[NPART]{};
+	static bool hasLastPartTemp[NPART]{};
+	for (int i = 0; i < parts.active; i++)
+	{
+		if (!parts[i].type)
+		{
+			hasLastPartTemp[i] = false;
+			continue;
+		}
+		if (hasLastPartTemp[i])
+		{
+			if (ls.tempMode == "+" && parts[i].temp < lastPartTemp[i]) parts[i].temp = lastPartTemp[i];
+			else if (ls.tempMode == "-" && parts[i].temp > lastPartTemp[i]) parts[i].temp = lastPartTemp[i];
+			else if (ls.tempMode == "0") parts[i].temp = lastPartTemp[i];
+		}
+		lastPartTemp[i] = parts[i].temp;
+		hasLastPartTemp[i] = true;
+
+		if (ls.roomWidth < XRES && parts[i].x >= float(ls.roomWidth - 1))
+		{
+			parts[i].x = float(ls.roomWidth - 2);
+			parts[i].vx = -std::abs(parts[i].vx) * 0.5f;
+		}
+		if (ls.roomHeight < YRES && parts[i].y >= float(ls.roomHeight - 1))
+		{
+			parts[i].y = float(ls.roomHeight - 2);
+			parts[i].vy = -std::abs(parts[i].vy) * 0.5f;
+		}
+	}
+
 	debug_mostRecentlyUpdated = -1;
 
 	if (emp_trigger_count)
 	{
-		// pitiful attempt at trying to keep code relating to a given element in the same file
 		Element_EMP_Trigger(this, emp_trigger_count);
 		emp_trigger_count = 0;
 	}
