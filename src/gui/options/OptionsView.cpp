@@ -2,6 +2,9 @@
 #include "Format.h"
 #include "OptionsController.h"
 #include "OptionsModel.h"
+#include "LabSettings.h"
+#include "gui/game/GameController.h"
+#include "gui/game/Brush.h"
 #include "common/clipboard/Clipboard.h"
 #include "common/platform/Platform.h"
 #include "graphics/Graphics.h"
@@ -318,6 +321,136 @@ OptionsView::OptionsView() : ui::Window(ui::Point(-1, -1), ui::Point(320, 340))
 	}, [this] {
 		c->SetTemperatureScale(TempScale(temperatureScale->GetOption().second));
 	});
+		addSeparator();
+	{
+		auto &ls = GetLabSettings();
+
+		auto *grid1Cb = addCheckbox(0, "Show Grid 1 (100 cells)", "Display 100x100 coordinate grid", [] {});
+		grid1Cb->SetChecked(ls.showGrid1);
+		grid1Cb->SetActionCallback({ [grid1Cb] {
+			GetLabSettings().showGrid1 = grid1Cb->GetChecked();
+		} });
+
+		auto *grid2Cb = addCheckbox(0, "Show Grid 2 (50 cells)", "Display 50x50 coordinate grid", [] {});
+		grid2Cb->SetChecked(ls.showGrid2);
+		grid2Cb->SetActionCallback({ [grid2Cb] {
+			GetLabSettings().showGrid2 = grid2Cb->GetChecked();
+		} });
+
+		auto *vacCb = addCheckbox(0, "Full room vacuum mode", "Continuously maintains 0.00 bar vacuum across the whole room", [] {});
+		vacCb->SetChecked(ls.fullRoomVacuum);
+		vacCb->SetActionCallback({ [vacCb] {
+			GetLabSettings().fullRoomVacuum = vacCb->GetChecked();
+		} });
+
+		auto brushBox = addTextboxWithPreview("Brush width (px)", false, [](String val, bool defocus) {
+			try {
+				int w = val.ToNumber<int>();
+				if (w >= 1 && w <= 200)
+				{
+					int r = (w - 1) / 2;
+					GameController::Ref().SetBrushSize(ui::Point(r, r));
+				}
+			} catch (...) {}
+		}).first;
+		{
+			int curR = GameController::Ref().GetBrush().GetRadius().X;
+			brushBox->SetText(String::Build(curR * 2 + 1));
+		}
+
+		auto roomWBox = addTextboxWithPreview("Room width (px)", false, [](String val, bool defocus) {
+			try {
+				int w = val.ToNumber<int>();
+				if (w >= 64 && w <= XRES) GetLabSettings().roomWidth = w;
+			} catch (...) {}
+		}).first;
+		roomWBox->SetText(String::Build(ls.roomWidth));
+
+		auto roomHBox = addTextboxWithPreview("Room height (px)", false, [](String val, bool defocus) {
+			try {
+				int h = val.ToNumber<int>();
+				if (h >= 64 && h <= YRES) GetLabSettings().roomHeight = h;
+			} catch (...) {}
+		}).first;
+		roomHBox->SetText(String::Build(ls.roomHeight));
+
+		auto addModeBox = [&](String title, String &targetField) {
+			auto box = addTextboxWithPreview(title + " (+ / - / +- / 0)", false, [&targetField](String val, bool defocus) {
+				if (defocus || !val.empty())
+					targetField = SanitizeDynamicMode(val);
+			}).first;
+			box->SetText(targetField);
+		};
+
+		addModeBox("Temperature change", ls.tempMode);
+
+		auto presUnitDd = addDropDown("Pressure unit", {
+			{ "bar", 0 },
+			{ "mmHg", 1 },
+			{ "kPa", 2 },
+		}, [] {});
+		presUnitDd->SetOption(ls.pressureUnit);
+		presUnitDd->SetActionCallback({ [presUnitDd] { GetLabSettings().pressureUnit = presUnitDd->GetOption().second; } });
+		addModeBox("Pressure change", ls.pressureMode);
+
+		auto radUnitDd = addDropDown("Radiation unit", {
+			{ "mSv/h", 0 },
+			{ "R/h", 1 },
+			{ "CPM", 2 },
+		}, [] {});
+		radUnitDd->SetOption(ls.radUnit);
+		radUnitDd->SetActionCallback({ [radUnitDd] { GetLabSettings().radUnit = radUnitDd->GetOption().second; } });
+		addModeBox("Radiation change", ls.radMode);
+
+		auto o2UnitDd = addDropDown("O2 sensor unit", {
+			{ "Percent (%)", 0 },
+			{ "mmHg", 1 },
+		}, [] {});
+		o2UnitDd->SetOption(ls.o2Unit);
+		o2UnitDd->SetActionCallback({ [o2UnitDd] { GetLabSettings().o2Unit = o2UnitDd->GetOption().second; } });
+		addModeBox("O2 change", ls.o2Mode);
+
+		auto humUnitDd = addDropDown("Humidity unit", {
+			{ "Relative (%)", 0 },
+			{ "Abs (g/m3)", 1 },
+		}, [] {});
+		humUnitDd->SetOption(ls.humUnit);
+		humUnitDd->SetActionCallback({ [humUnitDd] { GetLabSettings().humUnit = humUnitDd->GetOption().second; } });
+		addModeBox("Humidity change", ls.humMode);
+
+		auto uvUnitDd = addDropDown("UV sensor unit", {
+			{ "UVI", 0 },
+			{ "mW/cm2", 1 },
+		}, [] {});
+		uvUnitDd->SetOption(ls.uvUnit);
+		uvUnitDd->SetActionCallback({ [uvUnitDd] { GetLabSettings().uvUnit = uvUnitDd->GetOption().second; } });
+		addModeBox("UV change", ls.uvMode);
+
+		auto lightUnitDd = addDropDown("Light sensor unit", {
+			{ "Lumens (lm)", 0 },
+			{ "Lux (lx)", 1 },
+		}, [] {});
+		lightUnitDd->SetOption(ls.lightUnit);
+		lightUnitDd->SetActionCallback({ [lightUnitDd] { GetLabSettings().lightUnit = lightUnitDd->GetOption().second; } });
+		addModeBox("Light change", ls.lightMode);
+
+		auto voltUnitDd = addDropDown("Voltage unit", {
+			{ "Volts (V)", 0 },
+			{ "Millivolts (mV)", 1 },
+		}, [] {});
+		voltUnitDd->SetOption(ls.voltUnit);
+		voltUnitDd->SetActionCallback({ [voltUnitDd] { GetLabSettings().voltUnit = voltUnitDd->GetOption().second; } });
+		addModeBox("Voltage change", ls.voltMode);
+
+		auto magUnitDd = addDropDown("Magnetic field unit", {
+			{ "Millitesla (mT)", 0 },
+			{ "Gauss (Gs)", 1 },
+		}, [] {});
+		magUnitDd->SetOption(ls.magUnit);
+		magUnitDd->SetActionCallback({ [magUnitDd] { GetLabSettings().magUnit = magUnitDd->GetOption().second; } });
+		addModeBox("Magnetic change", ls.magMode);
+	}
+
 	addSeparator();
 	std::tie(fpsLimit, fpsLimitText) = addLimitDropDown("Simulation framerate cap", {
 		{ "Exact", fpsLimitDropdownExact },
